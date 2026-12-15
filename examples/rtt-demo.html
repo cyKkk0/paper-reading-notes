@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>RTT 对网络队列积压的影响</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:#20262e;font:16px/1.8 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:32px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px}nav{position:sticky;top:24px;align-self:start;max-height:90vh;overflow:auto;font-size:14px}nav a{display:block;color:#526273;text-decoration:none;margin:5px 0;overflow-wrap:anywhere}article{background:white;border:1px solid #e1e5eb;border-radius:16px;padding:32px;min-width:0;overflow-wrap:anywhere}h1,h2,h3{line-height:1.4;scroll-margin-top:20px}h2{border-bottom:1px solid #e1e5eb;padding-bottom:8px}a{color:#087e87}img,svg{max-width:100%;height:auto}pre{overflow:auto;background:#f0f3f6;padding:12px;border-radius:8px}code{font-family:monospace}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{border:1px solid #dce2e8;padding:7px 12px;text-align:left}blockquote{border-left:3px solid #0c8d87;margin-left:0;padding-left:16px;color:#526273}.visualization{border:1px solid #e0e5e9;border-radius:14px;padding:20px;margin:20px 0;background:#fff}.visualization input[type=range]{width:100%;accent-color:#0c8d87}@media(max-width:760px){main{display:block;padding:12px}nav{position:static;margin:12px}article{padding:18px}}</style></head><body><main><nav aria-label="目录"><strong>目录</strong><a style="padding-left:0px" href="#section-1">RTT 对网络队列积压的影响</a><a style="padding-left:0px" href="#section-2">核心内容</a><a style="padding-left:0px" href="#section-3">交互式理解</a><a style="padding-left:0px" href="#section-4">个人总结与思考</a></nav><article><h1 id="section-1">RTT 对网络队列积压的影响</h1>
+<h2 id="section-2">核心内容</h2>
+<p>假设发送速率为 200 Mbps，瓶颈容量突然下降至 100 Mbps，发送方经过一个 RTT 才完成速率调整。忽略丢包、已有队列以及其他流量，额外积压为 Q = max(R − C, 0) × RTT，额外排队时延为 Q / C（采用一致的单位）。</p>
+<h2 id="section-3">交互式理解</h2>
+<p>以下为简化理论示例，并非论文实测数据。采用十进制 MB。</p>
+<section class="visualization"><div class="rtt-card">
+<style>
+.rtt-card .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:15px 0}.rtt-card .metrics output{display:block;font-size:clamp(22px,4vw,36px);font-weight:650}.rtt-card .row{display:flex;justify-content:space-between;gap:12px}.rtt-card .track{height:18px;background:#edf0f2;border-radius:8px;overflow:hidden;margin:4px 0 12px}.rtt-card .fill{height:100%;border-radius:8px;background:#0d9488}.rtt-card .ref{background:#d97706}.rtt-card small{color:#66717b}
+</style>
+<h3>RTT 与额外队列积压</h3>
+<label class="row">网络 RTT <output class="rtt-value">50 ms</output></label>
+<input aria-label="网络 RTT（毫秒）" type="range" min="10" max="300" step="1" value="50">
+<div class="row"><small>10 ms</small><small>150 ms</small><small>300 ms</small></div>
+<div class="metrics"><div>额外积压数据量<output class="queue">0.63 MB</output></div><div>额外排队时延<output class="delay">50 ms</output></div></div>
+<div class="row"><span>参考 RTT（200 ms）</span><span>2.50 MB</span></div><div class="track"><div class="fill ref" style="width:66.67%"></div></div>
+<div class="row"><span>当前设置</span><output class="current">0.63 MB</output></div><div class="track"><div class="fill active" style="width:16.67%"></div></div>
+<small>简化理论示例，非论文实测数据。假设反馈与调速耗时恰为一个 RTT。</small>
+</div>
+<script>
+(()=>{const root=document.currentScript.closest('.visualization');const s=root.querySelector('input');function update(){const r=Number(s.value), q=100*r/8000;root.querySelector('.rtt-value').textContent=r+' ms';root.querySelector('.queue').textContent=q.toFixed(2)+' MB';root.querySelector('.delay').textContent=r+' ms';root.querySelector('.current').textContent=q.toFixed(2)+' MB';root.querySelector('.active').style.width=(r/300*100)+'%';}s.addEventListener('input',update);update();})();
+</script>
+</section>
+<h2 id="section-4">个人总结与思考</h2>
+<p>&lt;!-- 用户填写 --&gt;</p>
+</article></main></body></html>
