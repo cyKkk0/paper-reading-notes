@@ -1,4 +1,4 @@
-# paper-reading-notes
+# paper-reading-notes v0.2
 
 轻量级论文阅读 Skill：Markdown 主笔记 + 独立 HTML 阅读版，支持人工增删、个人思考、静态 SVG 和交互式解释组件。无需服务端或数据库。
 
@@ -19,7 +19,28 @@ python scripts/build_html.py examples/rtt-demo.md
 
 ## 限制与安全
 
-- Python 依赖仅 markdown-it-py；无需额外 JS 库。
-- 当前支持标准 Markdown、表格、代码块和自定义可视化块；不内置 LaTeX 排版引擎。
+- Python 依赖仅 markdown-it-py；MathJax 3.2.1 SVG 已随包分发（Apache-2.0），无需 Node 或 CDN。
+- 支持标准 Markdown、表格、代码块、自定义可视化块和 LaTeX 数学公式；不支持任意 LaTeX 文档或需要外部加载的扩展。
 - 只构建可信笔记；可视化块包含可执行 JS。CSP 限制网络请求，但不是不可信代码的完整沙箱。
-- 未接入 Zotero。该 Skill 为独立实现。
+- 未接入 Zotero、未创建远程仓库；这是独立实现，不是第三方 Fork。
+
+## 四种阅读模式
+
+| 模式 | 调用示例 |
+|---|---|
+| skim | `$paper-reading-notes 略读这篇论文` |
+| deep | `$paper-reading-notes 精读这篇论文` |
+| survey | `$paper-reading-notes 综述阅读，建立领域知识体系` |
+| synthesis | `$paper-reading-notes 综合阅读这几篇论文，比较并整合` |
+
+显式模式优先，否则自动根据任务选择。模式由 Agent 指令实现，不是 HTML 构建器的 CLI 参数。所有模式均生成 MD 与 HTML，保留个人内容。
+
+## 数学公式
+
+行内 `$...$` 或 `\(...\)`；独立公式用 `$$` 或 `\[`、`\]`（推荐分行）。构建器只在识别到数学公式时内嵌 MathJax SVG。打开 HTML 即可离线渲染。数学公式示例：
+
+```bash
+python scripts/build_html.py examples/math-demo.md
+```
+
+升级时用新版完整目录替换旧版 Skill 目录（勿覆盖单独存放的论文笔记），重启 Agent；已有 MD 可直接重新构建 HTML。
