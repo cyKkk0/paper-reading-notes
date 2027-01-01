@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Artic 如何在降低视频传输延迟的同时保住问答准确率？</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:#20262e;font:16px/1.8 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:32px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px}nav{position:sticky;top:24px;align-self:start;max-height:90vh;overflow:auto;font-size:14px}nav a{display:block;color:#526273;text-decoration:none;margin:5px 0;overflow-wrap:anywhere}article{background:white;border:1px solid #e1e5eb;border-radius:16px;padding:32px;min-width:0;overflow-wrap:anywhere}h1,h2,h3{line-height:1.4;scroll-margin-top:20px}h2{border-bottom:1px solid #e1e5eb;padding-bottom:8px}a{color:#087e87}img,svg{max-width:100%;height:auto}pre{overflow:auto;background:#f0f3f6;padding:12px;border-radius:8px}code{font-family:monospace}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{border:1px solid #dce2e8;padding:7px 12px;text-align:left}blockquote{border-left:3px solid #0c8d87;margin-left:0;padding-left:16px;color:#526273}.visualization{border:1px solid #e0e5e9;border-radius:14px;padding:20px;margin:20px 0;background:#fff}.visualization input[type=range]{width:100%;accent-color:#0c8d87}@media(max-width:760px){main{display:block;padding:12px}nav{position:static;margin:12px}article{padding:18px}}.tex-math{overflow-wrap:normal}div.tex-math{overflow-x:auto}mjx-container svg{max-width:none}</style></head><body><main><nav aria-label="目录"><strong>目录</strong><a style="padding-left:0px" href="#section-1">Artic 如何在降低视频传输延迟的同时保住问答准确率？</a><a style="padding-left:0px" href="#section-2">为什么跟着带宽调码率仍会积压？</a><a style="padding-left:0px" href="#section-3">云端能为下一批视频帧提供什么信息？</a><a style="padding-left:0px" href="#section-4">只调总码率，能解决多少问题？</a><a style="padding-left:0px" href="#section-5">码率受限时，为什么要预测卡车接下来在哪里？</a><a style="padding-left:0px" href="#section-6">实验能证明区域保护弥补了损失吗？</a><a style="padding-left:0px" href="#section-7">用户事后才提问，结论还成立吗？</a><a style="padding-left:0px" href="#section-8">个人总结与思考</a></nav><article><h1 id="section-1">Artic 如何在降低视频传输延迟的同时保住问答准确率？</h1>
+<p><em>Artic: AI-oriented Real-time Communication for MLLM Video Assistant</em> · 精读结构示例</p>
+<p>在带宽突然下降之前少发一些视频数据，可以减少排队，但模型可能看不清回答问题需要的细节。Artic 让云端模型同时参与两个决策：总共发多少，以及哪些区域要保留细节。GCC 组的消融揭示了为什么要同时考虑两者。只加总量控制后，平均帧延迟减少 90.64 ms，问答准确率却下降了 4.27 个百分点。〔原笔记 §6.4，论文图 13〕</p>
+<h2 id="section-2">为什么跟着带宽调码率仍会积压？</h2>
+<p>发送端需要时间才能发现带宽下降。在电梯测试中，可用带宽降到 1.23 Mbps 后，控制器约过 1.17 s 才完成调整。此时部分视频数据已经在排队。〔图 2〕</p>
+<p>提前留出余量能减轻这段时间的积压。难点在于，发送端仅凭带宽无法判断少发多少仍能让模型看清目标。</p>
+<h2 id="section-3">云端能为下一批视频帧提供什么信息？</h2>
+<p>以“右边那辆卡车是否要左转”为例。云端看到已经解码的画面，也知道用户正在问什么。它可以据此判断当前画面是否够用，并预测接下来应该看哪里。发送端使用最近一次反馈编码后续帧。〔§3–5，图 4–6〕</p>
+<table>
+<thead>
+<tr>
+<th>要做的决定</th>
+<th>云端反馈</th>
+<th>发送端动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总共发多少</td>
+<td>当前信息能否支持回答的置信度</td>
+<td>ReCapABR 结合带宽估计调整目标码率</td>
+</tr>
+<tr>
+<td>哪些区域要清晰</td>
+<td>带时间戳的未来目标框</td>
+<td>ZeCoStream 调整各编码块的压缩强度</td>
+</tr>
+</tbody>
+</table>
+<p>两个决策作用于同一批后续帧。已经传糊的画面无法由这次反馈修复。</p>
+<h2 id="section-4">只调总码率，能解决多少问题？</h2>
+<p>ReCapABR 根据置信度决定是否动用可用带宽余量。模型对当前信息越有把握，就越有条件少发一些数据。置信度是在线估计，不能当作答对的保证。〔§4.3，图 10〕</p>
+<p>在 GCC 组，平均帧延迟从 568.13 ms 降至 477.49 ms，但准确率随之下降。〔图 13〕这说明总量控制能改善传输时延，仍未解决另一个问题：少发的数据中，哪些细节值得优先保留？</p>
+<h2 id="section-5">码率受限时，为什么要预测卡车接下来在哪里？</h2>
+<p>等反馈到达发送端，卡车可能已离开原来的位置。ZeCoStream 用过去 1.5 s 的画面预测未来 1.5 s 的目标框，发送端按时间匹配位置，让框内和附近的编码块保留更多细节。〔§5，图 6〕</p>
+<p>这一机制需要两种检验。固定预算下比较编码方式，能观察空间分配有没有用；在完整系统中加入区域保护，才能判断它能否弥补总量控制造成的准确率损失。</p>
+<h2 id="section-6">实验能证明区域保护弥补了损失吗？</h2>
+<p>先看测试题能否暴露压缩损失。作者考察的已有基准中，约 8% 的题会从高码率答对变成低码率答错。为放大这种差异，作者构建了 DeViBench。其中文本理解占 81.86%，因此结果对文字细节尤其有参考价值。〔§6，图 7–8〕</p>
+<p>同预算比较见图 11。完整系统的 GCC 消融见图 13，加入区域保护后，准确率相对仅使用 ReCapABR 回升 19.39 个百分点，相对原基线净增 15.12 个百分点。这里的延迟只覆盖编码到解码，不能据此推算用户等到完整回答要多久。</p>
+<h2 id="section-7">用户事后才提问，结论还成立吗？</h2>
+<p>上述证据支持利用已知问题保护后续帧中的关键细节。云端生成反馈也有代价，作者估算每分钟费用增加 27.13%。〔原笔记 §6.5〕</p>
+<p><strong>AI 推断</strong>　若用户随后追问刚刚闪过的限速牌，即使卡车定位完全正确，路牌数字也可能已经丢失。要验证这种场景，需要在编码完成后才公布问题，再测模型能否回答。</p>
+<blockquote>
+<p>示例根据用户提供的 Artic 精读笔记节选重组，图号沿用原笔记，未独立复核论文。为突出章节衔接，省略完整公式推导和部分实验。</p>
+</blockquote>
+<h2 id="section-8">个人总结与思考</h2>
+</article></main></body></html>

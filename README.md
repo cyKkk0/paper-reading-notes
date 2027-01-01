@@ -1,4 +1,4 @@
-# paper-reading-notes v0.2
+# paper-reading-notes v0.3
 
 轻量级论文阅读 Skill：Markdown 主笔记 + 独立 HTML 阅读版，支持人工增删、个人思考、静态 SVG 和交互式解释组件。无需服务端或数据库。
 
@@ -44,3 +44,7 @@ python scripts/build_html.py examples/math-demo.md
 ```
 
 升级时用新版完整目录替换旧版 Skill 目录（勿覆盖单独存放的论文笔记），重启 Agent；已有 MD 可直接重新构建 HTML。
+
+## v0.3 精读更新
+
+原调用方式不变。精读按问题和证据组织，示例见 examples/artic-outline.md。更新后需要让 Agent 重新组织旧笔记，单独重建 HTML 不会改写正文。个人段落保持原样。
